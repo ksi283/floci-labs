@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TEMPLATE_ReplaceWithRealServices",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::app-${ACCOUNT_ID}-*/*"
+    },
+    {
+      "Sid": "TEMPLATE_ListScopedBuckets",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::app-${ACCOUNT_ID}-*"
+    },
+    {
+      "Sid": "TEMPLATE_Queue",
+      "Effect": "Allow",
+      "Action": ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage"],
+      "Resource": "arn:aws:sqs:*:${ACCOUNT_ID}:app-*"
+    },
+    {
+      "Sid": "TEMPLATE_DynamoTable",
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+      "Resource": "arn:aws:dynamodb:*:${ACCOUNT_ID}:table/app-*"
+    },
+    {
+      "Sid": "TEMPLATE_SecretRead",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:*:${ACCOUNT_ID}:secret:app/*"
+    }
+  ]
+}
