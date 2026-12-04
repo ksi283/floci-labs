@@ -76,21 +76,6 @@ Enforcement IAM của Floci tắt theo mặc định, khi đó mọi request b�
 - `FLOCI_HOSTNAME=floci` khiến URL trả về (ví dụ QueueUrl) có host `floci`. Trong Docker network thì hoạt động. Từ host cần thêm `127.0.0.1 floci` vào `/etc/hosts`. Vì vậy bộ test chạy trong container.
 - Dữ liệu Floci, gồm secret IAM và session ở dạng plaintext, nằm trong volume Docker, không nằm trong repository. Ai có quyền Docker vẫn đọc được qua container.
 
-## Ứng dụng tạm bỏ
-
-Service `app` chưa được định nghĩa trong compose. Image `floci/app:latest` không pull được: không có trên Docker Hub và repository không có Dockerfile.
-
-Khi có image thật:
-
-1. Thêm service `app` vào [compose.yml](compose.yml) với `AWS_ENDPOINT_URL=http://iamlag:4566`, `AWS_DEFAULT_REGION=us-east-1`, `AWS_PROFILE=app`, và `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE` trỏ tới các file trong `/run/secrets`. Không đặt `AWS_ACCESS_KEY_ID` hoặc `AWS_SECRET_ACCESS_KEY`, và không dùng `test`.
-2. Khai báo secret `aws_credentials` và `aws_config` từ `secrets/app/credentials` và `secrets/app/config`. Bootstrap đã sinh sẵn hai file này.
-3. Thêm `app` vào lệnh `up` và `rotate` trong [lab.sh](lab.sh).
-4. Ghim image theo digest, không dùng `latest`:
-
-   ```bash
-   docker image inspect <image> --format '{{index .RepoDigests 0}}'
-   ```
-
 ## Đối chiếu với AWS thật
 
 Hiện chưa có AWS sandbox, nên phần này chưa chạy được. Lệnh dự kiến khi có sandbox:
