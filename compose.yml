@@ -1,0 +1,123 @@
+services:
+  floci:
+    image: floci/floci:2.6.0
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    ports:
+      - "127.0.0.1:4567:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
+    environment:
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_HOSTNAME: floci
+      FLOCI_DEFAULT_ACCOUNT_ID: "000000001111"
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
+      FLOCI_SERVICES_ORGANIZATIONS_SCP_ENFORCEMENT_ENABLED: "true"
+      FLOCI_RUN_AS_ROOT: "false"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  iamlag:
+    build: ./tools
+    image: floci-labs/tools:local
+    pull_policy: missing
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    command: ["python", "/opt/iamlag/iamlag_proxy.py"]
+    volumes:
+      - ./tools/iamlag_proxy.py:/opt/iamlag/iamlag_proxy.py:ro
+    environment:
+      IAMLAG_UPSTREAM: http://floci:4566
+      IAMLAG_PORT: "4566"
+      IAMLAG_MIN_S: "1"
+      IAMLAG_MAX_S: "4"
+      IAMLAG_SEED: "42"
+    ports:
+      - "127.0.0.1:4566:4566"
+    depends_on:
+      floci:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4566/__iamlag/config', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  autoheal:
+    build: ./tools
+    image: floci-labs/tools:local
+    pull_policy: missing
+    restart: unless-stopped
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    group_add:
+      - "${DOCKER_GID:-1001}"
+    command: ["python", "/opt/lab/autoheal.py"]
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: "5"
+      AUTOHEAL_STOP_TIMEOUT: "10"
+    network_mode: none
+    volumes:
+      - ./tools/autoheal.py:/opt/lab/autoheal.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  dockerwatch:
+    build: ./tools
+    image: floci-labs/tools:local
+    pull_policy: missing
+    restart: unless-stopped
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    group_add:
+      - "${DOCKER_GID:-1001}"
+    command: ["python", "/opt/lab/docker_watch.py"]
+    environment:
+      AUDIT_DIR: /audit
+    network_mode: none
+    volumes:
+      - ./tools/docker_watch.py:/opt/lab/docker_watch.py:ro
+      - ./reports/audit:/audit
+      - /var/run/docker.sock:/var/run/docker.sock
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  tools:
+    profiles: ["tools"]
+    build: ./tools
+    image: floci-labs/tools:local
+    pull_policy: missing
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - .:/work
+    environment:
+      AWS_ENDPOINT_URL: http://iamlag:4566
+      AWS_DEFAULT_REGION: us-east-1
+    depends_on:
+      iamlag:
+        condition: service_healthy
+      floci:
+        condition: service_healthy
+
+volumes:
+  floci-data:

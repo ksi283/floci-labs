@@ -1,0 +1,13 @@
+# Credential do bootstrap_iam.py sinh ra. Không commit.
+secrets/*
+!secrets/.gitkeep
+# Đường dẫn credential đã dùng trước đây, giữ lại để tránh commit nhầm.
+aws/credentials
+data/
+# Báo cáo kiểm thử và log cảnh báo, không đưa vào repository.
+reports/
+# Tài liệu nội bộ, không đưa vào repository.
+.claude/
+known-gaps/
+*.log
+.venv/
